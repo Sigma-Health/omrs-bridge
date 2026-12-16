@@ -121,6 +121,8 @@ from .vitals import (
     VitalUpdate,
     VitalReplace,
     VitalUpdateResponse,
+    VitalExportRow,
+    AllVitalsResponse,
 )
 from .provider import (
     ProviderBase,
@@ -263,6 +265,8 @@ __all__ = [
     "VitalUpdate",
     "VitalReplace",
     "VitalUpdateResponse",
+    "VitalExportRow",
+    "AllVitalsResponse",
     # Provider
     "ProviderBase",
     "ProviderResponse",

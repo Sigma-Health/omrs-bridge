@@ -137,3 +137,36 @@ def get_vitals_targeted_count_by_visit_sql(concept_ids: List[int]) -> str:
         AND v.visit_id = :visit_id
         AND o.concept_id IN ({ids_str})
     """
+
+
+def get_all_vitals_sql(concept_ids: List[int]) -> str:
+    """
+    Page every non-voided vital observation, ordered by obs_id.
+
+    No visit filter. The caller passes obs_id > :after_obs_id and LIMIT :limit.
+    """
+    ids_str = ", ".join(str(i) for i in concept_ids) if concept_ids else "0"
+    return f"""
+    SELECT
+        v.uuid AS visit_uuid,
+        o.obs_id,
+        o.obs_datetime,
+        o.concept_id,
+        o.value_numeric,
+        o.value_text,
+        o.value_coded,
+        cvn.name AS value_coded_name,
+        o.comments
+    FROM obs o
+    INNER JOIN encounter e ON o.encounter_id = e.encounter_id AND e.voided = 0
+    INNER JOIN visit v ON e.visit_id = v.visit_id AND v.voided = 0
+    LEFT JOIN concept_name cvn ON o.value_coded = cvn.concept_id
+        AND cvn.locale = 'en'
+        AND cvn.concept_name_type = 'FULLY_SPECIFIED'
+        AND cvn.voided = 0
+    WHERE o.voided = 0
+        AND o.concept_id IN ({ids_str})
+        AND o.obs_id > :after_obs_id
+    ORDER BY o.obs_id
+    LIMIT :limit
+    """

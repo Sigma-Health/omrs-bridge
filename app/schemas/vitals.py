@@ -223,6 +223,27 @@ class VitalReplace(BaseModel):
     form_namespace_and_path: Optional[str] = None
 
 
+class VitalExportRow(BaseModel):
+    """One non-voided vital observation for the full export."""
+
+    visit_uuid: str
+    obs_id: int
+    obs_datetime: datetime
+    concept_id: int
+    value_numeric: Optional[float] = None
+    value_text: Optional[str] = None
+    value_coded: Optional[int] = None
+    value_coded_name: Optional[str] = None
+    comments: Optional[str] = None
+
+
+class AllVitalsResponse(BaseModel):
+    """A page of vital observations ordered by obs_id."""
+
+    vitals: List[VitalExportRow]
+    last_obs_id: Optional[int] = None
+
+
 class VitalUpdateResponse(BaseModel):
     """Schema for vital update response"""
 
