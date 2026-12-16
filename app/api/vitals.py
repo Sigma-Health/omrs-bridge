@@ -12,6 +12,7 @@ from app.auth import get_current_api_key
 from app.crud import vitals, observations
 from app.crud.vitals import VitalsError
 from app.schemas import (
+    AllVitalsResponse,
     VitalsResponse,
     VisitVitals,
     VitalsGroupedResponse,
@@ -28,6 +29,29 @@ from app.models import Obs
 from app.utils import validate_uuid
 
 router = APIRouter()
+
+
+@router.get("/all", response_model=AllVitalsResponse)
+async def get_all_vitals(
+    after_obs_id: int = Query(0, ge=0, description="Return observations after this obs_id"),
+    limit: int = Query(1000, ge=1, le=5000, description="Page size"),
+    db: Session = Depends(get_db),
+    api_key: str = Depends(get_current_api_key),
+):
+    """
+    Export every non-voided vital observation, paged by obs_id.
+
+    The body is vitals plus last_obs_id. last_obs_id is null on an empty page.
+    """
+    try:
+        return vitals.get_all_vitals(
+            db=db, after_obs_id=after_obs_id, limit=limit
+        )
+    except Exception as e:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Failed to export vitals: {str(e)}",
+        )
 
 
 def _obs_to_vital_sign(db: Session, obs: Obs) -> VitalSign:

@@ -23,6 +23,7 @@ from app.sql.vitals_simple_sql import (
     get_vitals_simple_count_by_visit_sql,
 )
 from app.sql.vitals_targeted_sql import (
+    get_all_vitals_sql,
     get_vitals_targeted_by_visit_sql,
     get_vitals_targeted_count_by_visit_sql,
 )
@@ -31,6 +32,8 @@ from app.sql.vitals_comprehensive_sql import (
     get_vitals_comprehensive_count_by_visit_sql,
 )
 from app.schemas.vitals import (
+    AllVitalsResponse,
+    VitalExportRow,
     VitalSign,
     VitalsResponse,
     VisitVitals,
@@ -556,3 +559,41 @@ class VitalsCRUD:
             vitals.append(vital)
 
         return vitals
+
+    def get_all_vitals(
+        self, db: Session, after_obs_id: int = 0, limit: int = 1000
+    ) -> AllVitalsResponse:
+        """
+        Return one page of non-voided vital observations across every visit.
+
+        Ordered by obs_id. last_obs_id is null when the page is empty.
+        """
+        concept_ids = get_vital_signs_concept_ids()
+        if not concept_ids:
+            return AllVitalsResponse(vitals=[], last_obs_id=None)
+
+        result = db.execute(
+            text(get_all_vitals_sql(concept_ids)),
+            {"after_obs_id": after_obs_id, "limit": limit},
+        )
+        rows = []
+        for row in result.fetchall():
+            value_numeric = row.value_numeric
+            if value_numeric is not None:
+                value_numeric = float(value_numeric)
+            rows.append(
+                VitalExportRow(
+                    visit_uuid=str(row.visit_uuid),
+                    obs_id=row.obs_id,
+                    obs_datetime=row.obs_datetime,
+                    concept_id=row.concept_id,
+                    value_numeric=value_numeric,
+                    value_text=row.value_text,
+                    value_coded=row.value_coded,
+                    value_coded_name=row.value_coded_name,
+                    comments=row.comments,
+                )
+            )
+
+        last_obs_id = rows[-1].obs_id if rows else None
+        return AllVitalsResponse(vitals=rows, last_obs_id=last_obs_id)
