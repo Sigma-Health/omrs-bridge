@@ -43,7 +43,7 @@ def main():
         raise SystemExit(1)
 
     output = Path(sys.argv[1])
-    print(f"Exporting latest vitals to {output}.", flush=True)
+    print(f"Exporting this month's latest vitals to {output}.", flush=True)
     count = 0
     with engine.connect().execution_options(stream_results=True) as connection:
         result = connection.execution_options(yield_per=1000).execute(
