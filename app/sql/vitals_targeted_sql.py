@@ -174,9 +174,10 @@ def get_all_vitals_sql(concept_ids: List[int]) -> str:
 
 def get_latest_vitals_sql(concept_ids: List[int]) -> str:
     """
-    Latest non-voided vital observation for each visit and concept.
+    Latest non-voided vital this calendar month for each visit and concept.
 
-    One row per visit_id and concept_id. No paging.
+    One row per visit_id and concept_id. obs_datetime is limited to the
+    current month on the database clock. No paging.
     """
     ids_str = ", ".join(str(i) for i in concept_ids) if concept_ids else "0"
     return f"""
@@ -214,6 +215,8 @@ def get_latest_vitals_sql(concept_ids: List[int]) -> str:
             AND cvn.voided = 0
         WHERE o.voided = 0
             AND o.concept_id IN ({ids_str})
+            AND o.obs_datetime >= CAST(DATE_FORMAT(CURDATE(), '%Y-%m-01') AS DATETIME)
+            AND o.obs_datetime < CAST(DATE_FORMAT(CURDATE(), '%Y-%m-01') AS DATETIME) + INTERVAL 1 MONTH
     ) latest
     WHERE rn = 1
     """
