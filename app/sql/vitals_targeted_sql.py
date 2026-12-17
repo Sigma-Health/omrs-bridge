@@ -170,3 +170,50 @@ def get_all_vitals_sql(concept_ids: List[int]) -> str:
     ORDER BY o.obs_id
     LIMIT :limit
     """
+
+
+def get_latest_vitals_sql(concept_ids: List[int]) -> str:
+    """
+    Latest non-voided vital observation for each visit and concept.
+
+    One row per visit_id and concept_id. No paging.
+    """
+    ids_str = ", ".join(str(i) for i in concept_ids) if concept_ids else "0"
+    return f"""
+    SELECT
+        visit_uuid,
+        obs_id,
+        obs_datetime,
+        concept_id,
+        value_numeric,
+        value_text,
+        value_coded,
+        value_coded_name,
+        comments
+    FROM (
+        SELECT
+            v.uuid AS visit_uuid,
+            o.obs_id,
+            o.obs_datetime,
+            o.concept_id,
+            o.value_numeric,
+            o.value_text,
+            o.value_coded,
+            cvn.name AS value_coded_name,
+            o.comments,
+            ROW_NUMBER() OVER (
+                PARTITION BY v.visit_id, o.concept_id
+                ORDER BY o.obs_datetime DESC, o.obs_id DESC
+            ) AS rn
+        FROM obs o
+        INNER JOIN encounter e ON o.encounter_id = e.encounter_id AND e.voided = 0
+        INNER JOIN visit v ON e.visit_id = v.visit_id AND v.voided = 0
+        LEFT JOIN concept_name cvn ON o.value_coded = cvn.concept_id
+            AND cvn.locale = 'en'
+            AND cvn.concept_name_type = 'FULLY_SPECIFIED'
+            AND cvn.voided = 0
+        WHERE o.voided = 0
+            AND o.concept_id IN ({ids_str})
+    ) latest
+    WHERE rn = 1
+    """
